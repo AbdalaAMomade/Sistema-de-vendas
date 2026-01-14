@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Gestão - Caixa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" 
+      crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        .hidden-element { display: none !important; }
+        @media (max-width: 640px) {
+            .cart-table th, .cart-table td {
+                font-size: 0.875rem;
+                padding: 0.5rem;
+            }
+        }
+        html {
+        overflow-x: hidden;
+    }
+    body {
+        width: 100%;
+        overflow-x: hidden;
+    }
+    /* Evita quebra em telas pequenas/zoom alto */
+    input, button, select {
+        min-width: 0;
+    }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col overflow-hidden overflow-x-hidden font-sans antialiased">
+
+   <div id="login-overlay" class="fixed inset-0 bg-gradient-to-br from-blue-900 to-gray-900 z-50 flex justify-center items-center">
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-blue-900">Super Gestão</h1>
+            <p class="text-gray-500">Acesso ao Sistema</p>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-gray-700 text-sm font-bold mb-2">Usuário</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                        <i class="fas fa-user"></i>
+                    </span>
+                    <input type="text" id="login-user" class="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 transition" placeholder="Nome de usuário">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 text-sm font-bold mb-2">Senha ou PIN</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                    <input type="password" id="login-pass" class="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 transition" placeholder="Digite senha ou PIN">
+                </div>
+            </div>
+
+            <div id="login-erro" class="hidden text-red-500 text-sm text-center font-bold bg-red-100 p-2 rounded">
+                Dados incorretos.
+            </div>
+
+            <button onclick="tentarLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-lg transform transition active:scale-95">
+                ENTRAR NO SISTEMA
+            </button>
+
+            <div class="text-center mt-4">
+                <a href="#" onclick="esqueciSenha()" class="text-sm text-blue-500 hover:underline">
+                    Esqueci a senha
+                </a>
+            </div>
+            <div class="text-center mt-3">
+                <a href="cliente.html" class="text-sm font-bold text-emerald-600 hover:underline">
+                    Acesso do Cliente
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="tela-bloqueio-caixa" class="hidden-element fixed inset-0 bg-gray-100 z-40 flex flex-col justify-center items-center">
+    <div class="bg-white p-10 rounded-2xl shadow-xl text-center max-w-lg">
+        <i class="fas fa-lock fa-4x text-orange-500 mb-6"></i>
+        <h2 class="text-2xl font-bold mb-2">Caixa Bloqueado</h2>
+        <p id="status-solicitacao" class="text-gray-600 mb-8">Você precisa de autorização para vender.</p>
+
+        <button id="btn-solicitar-abertura" onclick="solicitarAberturaCaixa()" class="bg-orange-500 text-white font-bold py-3 px-8 rounded-full shadow-lg">
+            SOLICITAR ABERTURA
+        </button>
+
+        <div id="msg-aguardando" class="hidden mt-4 bg-yellow-100 p-4 rounded border-l-4 border-yellow-500">
+            <p class="font-bold">Aguardando Gerente... <i class="fas fa-spinner fa-spin"></i></p>
+        </div>
+    </div>
+</div>
+
+<div id="modal-fecho" class="hidden-element fixed inset-0 bg-red-900/90 z-50 flex justify-center items-center backdrop-blur-sm">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+        <h2 class="text-2xl font-bold text-center mb-6">Fecho de Caixa</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-bold">💵 Dinheiro em Caixa</label>
+                <input type="number" id="fecho-dinheiro" class="w-full border-2 p-3 rounded" placeholder="0.00">
+            </div>
+            <div>
+                <label class="block text-sm font-bold">📱 M-Pesa / E-Mola</label>
+                <input type="number" id="fecho-digital" class="w-full border-2 p-3 rounded" placeholder="0.00">
+            </div>
+            <div>
+                <label class="block text-sm font-bold">💳 POS / Bancário</label>
+                <input type="number" id="fecho-pos" class="w-full border-2 p-3 rounded" placeholder="0.00">
+            </div>
+            <button onclick="confirmarFechoCaixaComCalculo()" class="w-full bg-red-600 text-white py-4 rounded-xl font-bold text-xl">
+                CONFIRMAR E SAIR
+            </button>
+        </div>
+    </div>
+</div>
+
+   
+
+    <!-- Header -->
+    <header class="bg-blue-800 text-white p-4 shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <h1 class="text-2xl font-bold"><i class="fas fa-shopping-basket mr-3"></i> SUPER Mercado - CAIXA</h1>
+                <span id="status-caixa" class="bg-red-500 text-sm px-3 py-1 rounded-full font-bold">CAIXA FECHADO</span>
+            </div>
+            <div class="text-right">
+                <p class="text-sm opacity-80">Operador</p>
+                <p id="user-nome-display" class="text-xl font-bold">Carregando...</p>
+                <button onclick="abrirModalPedidosCliente()" class="relative bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-lg font-bold text-sm mr-2">
+                    <i class="fas fa-bell mr-2"></i> Pedidos
+                    <span id="badge-pedidos-cliente" class="hidden absolute -top-2 -right-2 bg-red-600 text-white text-xs font-black rounded-full px-2 py-0.5">0</span>
+                </button>
+              <button onclick="sairSistema()" class="bg-red-600 hover:bg-red-700 px-6 py-2 rounded-lg font-bold">
+    Sair
+</button>
+               <button onclick="abrirModalFecho()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded text-sm font-bold mr-2">
+    <i class="fas fa-lock mr-2"></i> Fechar Caixa
+</button>
+            </div>
+        </div>
+
+        
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex-grow flex flex-col lg:flex-row overflow-hidden min-w-0">
+        <!-- Área Principal do POS -->
+       <main class="flex-grow flex flex-col p-4 lg:p-6 overflow-hidden min-w-0">
+            <div class="mb-4 relative">
+                <input type="text" id="barcode-input" oninput="filtrarProdutos()" autocomplete="off"
+                       placeholder="Pesquise por nome ou código de barras..." 
+                       class="w-full p-5 text-xl rounded-xl border-2 border-blue-200 focus:border-blue-500 outline-none shadow-md">
+                <div id="lista-sugestoes" class="absolute z-50 w-full bg-white shadow-2xl rounded-b-xl mt-1 max-h-80 overflow-y-auto hidden"></div>
+            </div>
+
+            <div class="flex-grow bg-white rounded-xl shadow-inner overflow-hidden border border-gray-200">
+                <table class="w-full text-left table-auto cart-table">
+                    <thead class="sticky top-0 bg-gray-50 border-b-2 border-gray-300">
+                        <tr class="text-gray-600 text-sm uppercase">
+                            <th class="p-4">Produto</th>
+                            <th class="p-4 text-center">Preço</th>
+                            <th class="p-4 text-center">Qtd</th>
+                            <th class="p-4 text-center">Desc. %</th>
+                            <th class="p-4 text-center">Total</th>
+                            <th class="p-4 text-center">Remover</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-table-body" class="divide-y divide-gray-200">
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Painel Lateral Direito -->
+        <aside class="w-full lg:w-96 bg-white border-t lg:border-t-0 lg:border-l p-6 flex flex-col shadow-xl">
+            <div class="space-y-6 flex-grow">
+                <div class="bg-blue-50 p-6 rounded-2xl border-2 border-blue-200 text-center">
+                    <span class="block text-gray-500 uppercase text-sm font-bold mb-2">Total da Venda</span>
+                    <span id="total-venda" class="text-6xl font-black text-blue-900">0,00 MT</span>
+                </div>
+
+                <div class="space-y-4">
+                <button 
+    onclick="abrirInterfacePagamento()" 
+    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-lg shadow-lg transition-all flex items-center justify-center gap-2">
+    <i class="fas fa-check-circle"></i>
+    FINALIZAR VENDA (F8)
+</button>
+
+                    <button onclick="suspenderVenda()" 
+                            class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-4 rounded-xl font-bold text-xl transition">
+                        <i class="fas fa-pause mr-3"></i> SUSPENDER VENDA
+                    </button>
+
+                    <button onclick="abrirModalVendasSuspensas()" 
+                                class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-4 rounded-xl font-bold text-xl transition">
+                        <i class="fas fa-history mr-3"></i> VER VENDAS SUSPENSAS
+                     </button>
+
+             <button onclick="abrirConsultaStock()" 
+        class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-4 rounded-xl font-bold text-xl transition mb-4">
+    <i class="fas fa-boxes mr-3"></i> CONSULTAR STOCK
+</button>
+
+                    <button onclick="imprimirUltimoRecibo()" 
+                            class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-4 rounded-xl font-bold text-xl transition">
+                        <i class="fas fa-print mr-3"></i> IMPRIMIR RECIBO
+                    </button>
+
+                    <!-- Botões de Gestão de Caixa - Só para operadores autorizados -->
+                   <div id="botoes-caixa" class="space-y-3 hidden-element">
+                     <button onclick="abrirModalMovimentoCaixa()" 
+                        class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-4 rounded-xl font-bold text-xl transition">
+                     <i class="fas fa-exchange-alt mr-3"></i> MOVIMENTO CAIXA
+                     </button>
+                        </div>
+                        <button onclick="abrirModalRelatorioDia()" 
+                                class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-4 rounded-xl font-bold text-xl transition">
+                             <i class="fas fa-chart-line mr-3"></i> RELATÓRIO DO DIA
+                        </button>
+
+                                <button id="btn-cancelar-venda" onclick="cancelarVendaCompleta()" 
+                                class="w-full bg-red-500 hover:bg-red-600 text-white py-4 rounded-xl font-bold text-xl transition hidden-element">
+                             <i class="fas fa-times-circle mr-3"></i> CANCELAR VENDA
+                        </button>
+                </div>
+            </div>
+
+            <div class="text-center text-sm text-gray-500 mt-8 border-t pt-4">
+                Operador: <span id="user-nome-display-footer" class="font-bold text-gray-700"></span><br>
+                Sistema PDV v1.0
+            </div>
+        </aside>
+    </div>
+
+
+
+<div id="modal-consulta-stock" class="fixed inset-0 bg-black/60 z-[100] hidden-element flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden">
+        <div class="p-6 bg-gray-800 text-white flex justify-between items-center">
+            <h3 class="text-xl font-bold uppercase tracking-widest"><i class="fas fa-search mr-3"></i>Consultar Stock</h3>
+            <button onclick="fecharConsultaStock()" class="text-white hover:text-red-400">
+                <i class="fas fa-times fa-lg"></i>
+            </button>
+        </div>
+        <div class="p-6">
+            <input type="text" id="filtro-stock-op" oninput="renderizarStockOperador()" placeholder="Pesquisar por nome ou código..." 
+                   class="w-full p-4 bg-gray-100 border-2 border-gray-200 rounded-xl mb-4 outline-none focus:border-blue-500 font-bold">
+            
+            <div class="overflow-y-auto max-h-[60vh]">
+                <table class="w-full text-left">
+                    <thead class="sticky top-0 bg-white border-b-2">
+                        <tr class="text-[10px] uppercase text-gray-400 font-black">
+                            <th class="p-3">Produto</th>
+                            <th class="p-3 text-center">Stock</th>
+                            <th class="p-3 text-right">Preço</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo-tabela-stock" class="divide-y">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Modal Abertura de Caixa -->
+<div id="modal-abertura-caixa" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <h3 class="text-2xl font-bold mb-6 text-center text-green-700">Abertura de Caixa</h3>
+        <p class="text-center mb-6 text-gray-600">Insira o saldo inicial em dinheiro</p>
+        <input type="number" id="saldo-inicial-input" placeholder="0.00" step="0.01"
+               class="w-full p-4 text-3xl text-center border-2 border-green-300 rounded-xl focus:border-green-500 outline-none mb-8">
+        <div class="flex gap-4">
+            <button onclick="fecharModalAberturaCaixa()" class="flex-1 py-4 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-bold">Cancelar</button>
+            <button onclick="confirmarAberturaCaixa()" class="flex-1 py-4 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-xl">Abrir Caixa</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Fecho de Caixa -->
+<div id="modal-fecho" class="hidden-element fixed inset-0 bg-red-900 bg-opacity-90 z-50 flex justify-center items-center backdrop-blur-sm">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+        <div class="text-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">Fecho de Caixa</h2>
+            <p class="text-gray-500 text-sm italic">Insira os valores totais presentes no caixa</p>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1">💵 Total em Dinheiro (Físico)</label>
+                <input type="number" id="fecho-dinheiro" class="w-full border-2 border-gray-300 p-3 rounded-lg focus:border-red-500 outline-none" placeholder="0.00">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1">📱 Total M-Pesa / E-mola / Digital</label>
+                <input type="number" id="fecho-digital" class="w-full border-2 border-gray-300 p-3 rounded-lg focus:border-red-500 outline-none" placeholder="0.00">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1">💳 Total em POS (Cartão)</label>
+                <input type="number" id="fecho-pos" class="w-full border-2 border-gray-300 p-3 rounded-lg focus:border-red-500 outline-none" placeholder="0.00">
+            </div>
+        </div>
+
+        <div class="mt-8 flex gap-3">
+            <button onclick="document.getElementById('modal-fecho').classList.add('hidden-element')" class="w-1/3 py-3 bg-gray-200 hover:bg-gray-300 rounded-lg font-bold">CANCELAR</button>
+            <button onclick="executarFechamentoCompleto()" class="w-2/3 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold shadow-lg">
+                CONFIRMAR E FECHAR
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Movimento de Caixa -->
+<div id="modal-movimento-caixa" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <h3 class="text-2xl font-bold mb-6 text-center text-indigo-700">Movimento de Caixa</h3>
+        <select id="tipo-movimento" class="w-full p-4 border-2 border-gray-300 rounded-lg mb-4 text-lg">
+            <option value="ENTRADA">Entrada (+)</option>
+            <option value="SAIDA">Saída (-)</option>
+        </select>
+        <input type="number" id="valor-movimento" placeholder="Valor" step="0.01"
+               class="w-full p-4 text-2xl text-center border-2 border-indigo-300 rounded-xl focus:border-indigo-500 outline-none mb-4">
+        <input type="text" id="motivo-movimento" placeholder="Motivo (ex: retirada, depósito)"
+               class="w-full p-4 border-2 border-gray-300 rounded-lg mb-8">
+        <div class="flex gap-4">
+            <button onclick="fecharModalMovimentoCaixa()" class="flex-1 py-4 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-bold">Cancelar</button>
+            <button onclick="confirmarMovimentoCaixa()" class="flex-1 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xl">Registar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Relatório do Dia -->
+<div id="modal-relatorio-dia" class="fixed inset-0 bg-black/80 z-[120] hidden-element flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden">
+        <div class="p-6 border-b flex justify-between items-center bg-gray-50">
+            <h3 class="font-black text-gray-800 uppercase tracking-widest text-xs">Meu Resumo Diário</h3>
+            <button onclick="fecharModalRelatorioDia()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div id="conteudo-relatorio-dia" class="p-8">
+            </div>
+        <div class="p-6 bg-gray-50 text-center">
+            <button onclick="window.print()" class="text-indigo-600 font-black text-xs uppercase tracking-widest">
+                <i class="fas fa-print mr-2"></i>Imprimir Resumo
+            </button>
+        </div>
+    </div>
+</div>
+<!-- Modal Vendas Suspensas -->
+    <div id="modal-vendas-suspensas" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center overflow-y-auto">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 my-8">
+            <h3 class="text-3xl font-bold mb-6 text-center text-orange-700">Vendas Suspensas</h3>
+            <div id="lista-vendas-suspensas" class="space-y-4 max-h-96 overflow-y-auto">
+                <p class="text-center text-gray-500 py-8" id="sem-vendas">Nenhuma venda suspensa.</p>
+            </div>
+            <div class="mt-8 text-center">
+                <button onclick="fecharModalVendasSuspensas()" class="py-4 px-8 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-bold">
+                    FECHAR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pedidos Cliente -->
+    <div id="modal-pedidos-cliente" class="fixed inset-0 bg-black/60 z-[110] hidden-element flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden">
+            <div class="p-6 bg-emerald-700 text-white flex justify-between items-center">
+                <h3 class="text-xl font-black uppercase tracking-widest"><i class="fas fa-bell mr-3"></i>Pedidos de Clientes</h3>
+                <button onclick="fecharModalPedidosCliente()" class="text-white hover:text-gray-200">
+                    <i class="fas fa-times fa-lg"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div id="lista-pedidos-cliente" class="space-y-4 max-h-[60vh] overflow-y-auto"></div>
+            </div>
+            <div class="p-6 bg-gray-50 flex flex-col sm:flex-row gap-3 justify-end">
+                <button onclick="fecharModalPedidosCliente()" class="px-6 py-3 bg-gray-200 hover:bg-gray-300 rounded-xl font-bold">Fechar</button>
+                <button onclick="atenderPrimeiroPedidoCliente()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold">
+                    Atender Primeiro Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+
+     <!-- Modal Pagamento -->
+   <div id="modal-pagamento" class="fixed inset-0 bg-indigo-900/90 z-[100] hidden-element flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-4xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col md:flex-row">
+        
+        <div class="w-full md:w-1/2 bg-gray-50 p-8 border-r border-gray-100">
+            <p class="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">Total da Venda</p>
+            <h2 id="pag-total-display" class="text-6xl font-black text-gray-800 mb-8">0.00 MT</h2>
+            
+            <div id="area-troco" class="space-y-6">
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase ml-1">Valor Recebido</label>
+                    <input type="number" id="pag-valor-recebido" oninput="calcularTrocoAutomático()" 
+                           class="w-full p-5 bg-white border-2 border-indigo-100 rounded-2xl text-3xl font-black text-indigo-600 outline-none focus:border-indigo-500 transition-all">
+                </div>
+                <div class="bg-indigo-100/50 p-6 rounded-3xl border border-indigo-200">
+                    <p class="text-[10px] font-black text-indigo-500 uppercase">Troco a Devolver</p>
+                    <h3 id="pag-troco-display" class="text-4xl font-black text-indigo-700">0.00 MT</h3>
+                </div>
+            </div>
+
+            <div id="area-cliente-credito" class="hidden-element space-y-4">
+                <label class="text-[10px] font-black text-orange-500 uppercase ml-1">Selecionar Cliente para Fiado</label>
+                <select id="pag-cliente-id" class="w-full p-4 bg-white border-2 border-orange-100 rounded-2xl font-bold outline-none focus:border-orange-500">
+                </select>
+                <div id="info-cliente-saldo" class="text-xs font-bold text-gray-500 p-2"></div>
+            </div>
+        </div>
+
+        <div class="w-full md:w-1/2 p-8 flex flex-col">
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 text-center">Forma de Pagamento</p>
+            
+            <div class="grid grid-cols-2 gap-3 flex-grow" id="grid-metodos">
+                <button onclick="definirMetodo('DINHEIRO', this)" class="btn-metodo active-metodo border-2 p-4 rounded-2xl flex flex-col items-center gap-2 transition-all">
+                    <i class="fas fa-money-bill-wave text-green-500"></i><span class="text-[10px] font-black">DINHEIRO</span>
+                </button>
+                <button onclick="definirMetodo('MPESA', this)" class="btn-metodo border-2 p-4 rounded-2xl flex flex-col items-center gap-2 transition-all">
+                    <i class="fas fa-mobile-alt text-red-500"></i><span class="text-[10px] font-black">M-PESA</span>
+                </button>
+                <button onclick="definirMetodo('BANCARIA', this)" class="btn-metodo border-2 p-4 rounded-2xl flex flex-col items-center gap-2 transition-all">
+                    <i class="fas fa-credit-card text-blue-500"></i><span class="text-[10px] font-black text-[8px]">CARTÃO/POS</span>
+                </button>
+                <button onclick="definirMetodo('CREDITO', this)" class="btn-metodo border-2 p-4 rounded-2xl flex flex-col items-center gap-2 transition-all">
+                    <i class="fas fa-user-clock text-orange-600"></i><span class="text-[10px] font-black">FIADO</span>
+                </button>
+            </div>
+
+            <button onclick="processarPagamentoFinal()" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-black py-5 rounded-2xl shadow-lg active:scale-95 transition-all uppercase tracking-widest">
+                CONFIRMAR PAGAMENTO
+            </button>
+            <button onclick="fecharModalPagamento()" class="w-full mt-2 text-gray-400 text-[10px] font-bold uppercase">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-recibo" class="hidden-element fixed inset-0 bg-black bg-opacity-70 z-50 flex justify-center items-center backdrop-blur-sm">
+    <div class="bg-white w-80 shadow-2xl overflow-hidden relative font-mono text-sm">
+        
+        <button onclick="document.getElementById('modal-recibo').classList.add('hidden-element')" class="absolute top-2 right-2 text-gray-400 hover:text-gray-800 print:hidden">
+            <i class="fas fa-times"></i>
+        </button>
+
+        <div id="conteudo-recibo" class="p-4 bg-yellow-50 text-gray-900">
+            <div class="text-center mb-4 border-b border-gray-400 border-dashed pb-2">
+                <h2 class="text-xl font-bold uppercase">Super Gestão</h2>
+                <p>Maputo, Moçambique</p>
+                <p>NUIT: 400123456</p>
+                <p class="text-xs mt-1" id="recibo-data">DATA: 01/01/2026 12:00</p>
+                <p class="text-xs">OP: <span id="recibo-operador">Nome</span></p>
+                <p class="text-xs font-bold mt-1">VENDA #<span id="recibo-id">0000</span></p>
+                <p class="text-xs">Metodo: <span id="recibo-metodo">DINHEIRO</span></p>
+            </div>
+
+            <table class="w-full text-left mb-4">
+                <thead>
+                    <tr class="border-b border-gray-400 border-dashed">
+                        <th class="py-1">QTD</th>
+                        <th class="py-1">ITEM</th>
+                        <th class="text-right py-1">TOTAL</th>
+                    </tr>
+                </thead>
+                <tbody id="recibo-itens">
+                    </tbody>
+            </table>
+
+            <div class="border-t border-gray-400 border-dashed pt-2 space-y-1">
+                <div class="flex justify-between font-bold text-lg">
+                    <span>TOTAL</span>
+                    <span id="recibo-total">0.00 MT</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span>Dinheiro:</span>
+                    <span id="recibo-dinheiro">0.00</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span>M-Pesa/Outros:</span>
+                    <span id="recibo-outros">0.00</span>
+                </div>
+                <div class="flex justify-between text-xs font-bold mt-2">
+                    <span>TROCO:</span>
+                    <span id="recibo-troco">0.00 MT</span>
+                </div>
+            </div>
+
+            <div class="text-center mt-6 border-t border-gray-400 border-dashed pt-2">
+                <p class="text-xs">Obrigado pela preferência!</p>
+                <p class="text-xs mt-1">Software: Super Gestão v1.0</p>
+            </div>
+        </div>
+
+        <div class="p-2 bg-gray-800 text-center print:hidden">
+            <button onclick="window.print()" class="bg-white text-black font-bold py-2 px-6 rounded hover:bg-gray-200 w-full">
+                <i class="fas fa-print mr-2"></i>IMPRIMIR
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        body * { visibility: hidden; }
+        #modal-recibo, #modal-recibo * { visibility: visible; }
+        #modal-recibo { position: absolute; left: 0; top: 0; width: 100%; height: auto; background: none; }
+        #conteudo-recibo { width: 80mm; margin: 0 auto; box-shadow: none; background: white; }
+        button { display: none !important; }
+    }
+</style>
+
+<div id="modal-fecho" class="hidden-element fixed inset-0 bg-red-900 bg-opacity-90 z-50 flex justify-center items-center backdrop-blur-sm">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+        <div class="text-center mb-6">
+            <div class="inline-block p-3 rounded-full bg-red-100 text-red-600 mb-2">
+                <i class="fas fa-file-invoice-dollar fa-2x"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-800">Fecho de Caixa</h2>
+            <p class="text-gray-500 text-sm">Contagem Cega (Conte o dinheiro físico)</p>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700">💵 Total em Dinheiro (Físico)</label>
+                <input type="number" id="fecho-dinheiro" class="w-full border-2 border-gray-300 p-3 rounded focus:border-red-500 outline-none" placeholder="0.00">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700">📱 Total em M-Pesa/E-mola</label>
+                <input type="number" id="fecho-digital" class="w-full border-2 border-gray-300 p-3 rounded focus:border-red-500 outline-none" placeholder="0.00">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700">💳 Total em POS</label>
+                <input type="number" id="fecho-pos" class="w-full border-2 border-gray-300 p-3 rounded focus:border-red-500 outline-none" placeholder="0.00">
+            </div>
+        </div>
+
+        <div class="mt-8 flex gap-3">
+            <button onclick="document.getElementById('modal-fecho').classList.add('hidden-element')" class="w-1/3 py-3 bg-gray-300 hover:bg-gray-400 rounded font-bold">CANCELAR</button>
+            <button onclick="confirmarFechoCaixa()" class="w-2/3 py-3 bg-red-600 hover:bg-red-700 text-white rounded font-bold shadow-lg">
+                CONFIRMAR E SAIR
+            </button>
+        </div>
+    </div>
+
+    <div id="modal-recibo" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center z-50">
+    <div class="bg-white p-4 w-[320px] shadow-2xl rounded">
+        <div id="conteudo-recibo-termico" class="font-mono text-sm text-gray-800">
+            <div class="text-center border-b border-dashed border-gray-400 pb-2 mb-2">
+                <h2 class="font-bold text-lg">SUPER GESTÃO</h2>
+                <p class="text-xs">Maputo, Moçambique</p>
+                <p class="text-xs mt-1">Recibo #: <span id="recibo-id"></span></p>
+                <p class="text-xs">Data: <span id="recibo-data"></span></p>
+                <p class="text-xs">Atendente: <span id="recibo-operador"></span></p>
+                <p class="text-xs">Metodo: <span id="recibo-metodo"></span></p>
+            </div>
+            
+            <table class="w-full mb-2">
+                <thead><tr class="border-b border-dashed border-gray-400 text-xs">
+                    <th class="text-left">Qtd</th><th class="text-left">Item</th><th class="text-right">Total</th>
+                </tr></thead>
+                <tbody id="recibo-itens"></tbody>
+            </table>
+
+            <div class="border-t border-dashed border-gray-400 pt-2">
+                <div class="flex justify-between text-lg font-bold">
+                    <span>TOTAL:</span>
+                    <span id="recibo-total"></span>
+                </div>
+                <div class="text-xs mt-2 space-y-1">
+                    <div class="flex justify-between"><span>Dinheiro:</span> <span id="recibo-dinheiro"></span></div>
+                    <div class="flex justify-between"><span>Digital:</span> <span id="recibo-outros"></span></div>
+                    <div class="flex justify-between font-bold mt-1"><span>Troco:</span> <span id="recibo-troco"></span></div>
+                </div>
+            </div>
+            <div class="text-center text-xs mt-4">
+                <p>Obrigado pela preferência!</p>
+                <p>Processado por Super Gestão</p>
+            </div>
+        </div>
+        <div class="mt-4 flex gap-2 no-print">
+            <button onclick="window.print()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-bold">IMPRIMIR</button>
+            <button onclick="document.getElementById('modal-recibo').classList.add('hidden')" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 rounded text-sm font-bold">FECHAR</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-operador" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center z-50">
+    <div class="bg-white p-6 rounded-lg w-96 shadow-xl">
+        <h3 id="titulo-modal-operador" class="text-xl font-bold mb-4 text-gray-800">Gestão de Usuário</h3>
+        <input type="hidden" id="operador-id">
+        
+        <div class="space-y-3">
+            <div>
+                <label class="block text-sm font-bold text-gray-600">Nome Completo</label>
+                <input type="text" id="operador-nome" class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-600">Login (Usuário)</label>
+                <input type="text" id="operador-login" class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-600">Senha</label>
+                <input type="password" id="operador-senha" class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-600">Perfil</label>
+                <select id="operador-perfil" class="w-full border p-2 rounded bg-white">
+                    <option value="Operador">Operador (Caixa)</option>
+                    <option value="Gerente">Gerente</option>
+                    <option value="Administrador">Administrador</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-2">
+            <button onclick="document.getElementById('modal-operador').classList.add('hidden')" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Cancelar</button>
+            <button onclick="salvarOperador()" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 font-bold">Salvar</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<div id="tela-autorizacao" class="fixed inset-0 bg-indigo-900/90 z-[100] hidden flex items-center justify-center backdrop-blur-md">
+    <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-md text-center">
+        <div class="w-20 h-20 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
+            <i class="fas fa-lock fa-3x"></i>
+        </div>
+        <h3 class="text-2xl font-black text-gray-800 mb-2">Ação Bloqueada</h3>
+        <p class="text-gray-500 mb-6">Esta operação requer autorização de um superior.</p>
+        
+        <div class="space-y-4">
+            <input type="password" id="auth-pin" placeholder="PIN do Gerente" 
+                class="w-full p-4 bg-gray-100 border-2 border-transparent focus:border-indigo-500 rounded-2xl text-center text-2xl font-black outline-none">
+            
+            <button onclick="tentarAutorizarAcaoLocal()" 
+                class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-black text-lg hover:bg-indigo-700 transition">
+                AUTORIZAR AGORA
+            </button>
+            
+            <button onclick="cancelarPedidoAutorizacao()" class="text-gray-400 font-bold hover:text-gray-600">
+                Cancelar e Voltar
+            </button>
+        </div>
+        <p class="mt-6 text-xs text-gray-400 uppercase font-black tracking-widest">Aguardando autorização remota...</p>
+    </div>
+</div>
+
+
+
+       <script src="/JS/app.js"></script>  <!-- ou "JS/app.js" se estiver numa pasta -->
+  <script>
+    window.onload = function() {
+        // Inicializa as funções do app.js
+        if (typeof initDB === 'function') initDB();
+        if (typeof carregarCaixaAtual === 'function') carregarCaixaAtual();
+        if (typeof atualizarStatusCaixa === 'function') atualizarStatusCaixa();
+        if (typeof atualizarInterfaceCarrinho === 'function') atualizarInterfaceCarrinho();
+
+        // CORREÇÃO: O ID correto é 'login-pass', não 'pin-input'
+        const passInput = document.getElementById('login-pass');
+        
+        if (passInput) {
+            passInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    tentarLogin();
+                }
+            });
+            passInput.focus(); // Coloca o cursor na senha automaticamente
+        }
+        function verificarEstadoSistema() {
+    // Dentro do seu init ou window.onload
+const sessao = localStorage.getItem('caixa_atual');
+if (sessao) {
+    caixaAtual = JSON.parse(sessao);
+    // As vendas feitas anteriormente já estarão no localStorage.getItem('vendas')
+    // O sistema apenas volta a permitir que o operador adicione mais itens.
+}
+    
+    // Se o operador está logado mas não há sessão de caixa ativa
+    if (usuarioAtivo && usuarioAtivo.perfil === "Operador" && !sessao) {
+        // Força a exibição da tela de bloqueio
+        document.getElementById('tela-bloqueio-caixa').classList.remove('hidden-element');
+        document.getElementById('status-caixa').innerText = "CAIXA FECHADO";
+        document.getElementById('status-caixa').className = "bg-red-600 text-white px-3 py-1 rounded-full font-bold";
+    }
+}
+    };
+
+    // Adicione isto ao seu app.js ou script do index.html
+setInterval(() => {
+    const pedidos = JSON.parse(localStorage.getItem('pedidos_autorizacao') || '[]');
+    
+    // Verifica se o último pedido deste operador foi aprovado
+    const meuUltimoPedido = pedidos.filter(p => p.operador === usuarioAtivo.nome).pop();
+
+    if (meuUltimoPedido && meuUltimoPedido.status === 'aprovado') {
+        // Remove o pedido para não reativar o loop
+        const novosPedidos = pedidos.filter(p => p.id !== meuUltimoPedido.id);
+        localStorage.setItem('pedidos_autorizacao', JSON.stringify(novosPedidos));
+
+        // LIBERTA A TELA E EXECUTA A AÇÃO
+        document.getElementById('tela-autorizacao').classList.add('hidden');
+        alert("Autorização recebida remotamente!");
+        
+        // Se for cancelamento de item, chamamos a função de remoção
+        if (meuUltimoPedido.acao === "CANCELAR ITEM") {
+            // Aqui você deve ter uma variável global que guardou o index do item
+            removerItemCarrinho(indexGlobalPendente); 
+        }
+    } else if (meuUltimoPedido && meuUltimoPedido.status === 'rejeitado') {
+        const novosPedidos = pedidos.filter(p => p.id !== meuUltimoPedido.id);
+        localStorage.setItem('pedidos_autorizacao', JSON.stringify(novosPedidos));
+        
+        document.getElementById('tela-autorizacao').classList.add('hidden');
+        alert("O Gerente RECUSOU o seu pedido.");
+    }
+}, 2000); // Verifica a cada 2 segundos
+</script>
+</body>
+</html>

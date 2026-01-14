@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Gestão - Gerente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        .hidden-element {
+            display: none !important;
+        }
+
+        .sidebar-link.active {
+            background-color: #e0e7ff;
+            border-right: 4px solid #4f46e5;
+        }
+
+        .secao {
+            display: none;
+        }
+
+        .secao.active {
+            display: block;
+        }
+
+        .aba-relatorio {
+            border-bottom: 4px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .aba-relatorio.active {
+            border-bottom-color: #4f46e5;
+            color: #4f46e5;
+        }
+
+        .aba-conteudo {
+            display: none;
+        }
+
+        .aba-conteudo.active {
+            display: block;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex flex-col overflow-hidden font-sans antialiased">
+
+    <!-- Header -->
+    <header class="bg-indigo-800 text-white p-4 shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <h1 class="text-2xl font-bold"><i class="fas fa-user-tie mr-3"></i> SUPER Mercado - GERENTE</h1>
+            </div>
+            <div class="text-right">
+                <p class="text-sm opacity-80">Gerente</p>
+                <p id="gerente-nome" class="text-xl font-bold">Carregando...</p>
+                <button onclick="sairComoGerente()"
+                    class="mt-2 bg-red-600 hover:bg-red-700 px-6 py-2 rounded-lg font-bold">Sair</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Layout Principal: Sidebar + Conteúdo -->
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-xl overflow-y-auto">
+            <nav class="p-4 space-y-2">
+                <a href="#dashboard"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-tachometer-alt mr-3 text-indigo-600"></i> Dashboard
+                </a>
+                <a href="#pos"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-cash-register mr-3 text-indigo-600"></i> POS / Caixa
+                </a>
+                <a href="#operadores"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-users-cog mr-3 text-indigo-600"></i> Operadores de Caixa
+                </a>
+                <a href="#autorizacoes"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-red-100 transition flex items-center">
+                    <span>
+                        <i class="fas fa-user-lock mr-3 text-blue-600"></i> Autorizações Pendentes
+                    </span>
+
+                    <span id="badge-autorizacoes"
+                        class="hidden bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-full">
+                        0
+                    </span>
+                </a>
+
+                <a href="#stock"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-boxes mr-3 text-indigo-600"></i> Stock
+                </a>
+                    <a href="#compras" class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-file-invoice mr-3 text-indigo-600"></i> Compras / Faturas
+                </a>
+                <a href="#vendas"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-shopping-cart mr-3 text-indigo-600"></i> Vendas
+                </a>
+                    <a href="#clientes" class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-address-book mr-3 text-indigo-600"></i> Gestão de Clientes
+                </a>
+                <a href="#relatorios"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-chart-bar mr-3 text-indigo-600"></i> Relatórios
+                </a>
+                <a href="#auditoria"
+                    class="sidebar-link block p-4 rounded-lg hover:bg-indigo-100 transition flex items-center">
+                    <i class="fas fa-file-alt mr-3 text-indigo-600"></i> Auditoria
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 p-8 overflow-y-auto bg-gray-50">
+            <!-- Dashboard -->
+            
+
+            <section id="dashboard" class="secao active">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Dashboard - Resumo do Dia</h2>
+<div id="painel-notificacoes" class="hidden mb-8 bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded shadow-md">
+    <div class="flex justify-between items-center mb-2">
+        <h3 class="text-lg font-bold text-yellow-800">
+            <i class="fas fa-bell mr-2"></i>Solicitações de Abertura de Caixa
+        </h3>
+        <span class="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full" id="qtd-pedidos">0</span>
+    </div>
+    <div id="lista-pedidos-pendentes" class="space-y-3 mt-2">
+        </div>
+</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-blue-50 p-6 rounded-xl border-2 border-blue-200 text-center">
+                        <p class="text-sm text-blue-600 font-bold uppercase">Total Vendas Hoje</p>
+                        <p id="dash-total-vendas" class="text-4xl font-black text-blue-700 mt-2">0,00 MT</p>
+                    </div>
+                    <div class="bg-green-50 p-6 rounded-xl border-2 border-green-200 text-center">
+                        <p class="text-sm text-green-600 font-bold uppercase">Vendas em Dinheiro</p>
+                        <p id="dash-dinheiro" class="text-4xl font-black text-green-700 mt-2">0,00 MT</p>
+                    </div>
+                    <div class="bg-yellow-50 p-6 rounded-xl border-2 border-yellow-200 text-center">
+                        <p class="text-sm text-yellow-600 font-bold uppercase">Produtos em Alerta</p>
+                        <p id="dash-alerta-stock" class="text-4xl font-black text-yellow-700 mt-2">0</p>
+                    </div>
+                    <div class="bg-purple-50 p-6 rounded-xl border-2 border-purple-200 text-center">
+                        <p class="text-sm text-purple-600 font-bold uppercase">Operadores Ativos</p>
+                        <p id="dash-operadores-ativos" class="text-4xl font-black text-purple-700 mt-2">0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Últimas Vendas -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Últimas 5 Vendas</h3>
+                        <div id="ultimas-vendas" class="space-y-3">
+                            <p class="text-center text-gray-500">Nenhuma venda registrada hoje.</p>
+                        </div>
+                    </div>
+
+                    <!-- Produtos com Stock Baixo -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Produtos com Stock Baixo</h3>
+                        <div id="produtos-baixo-stock" class="space-y-3">
+                            <p class="text-center text-gray-500">Todos os produtos com stock normal.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-right">
+                    <button onclick="exportarPDF('${aba-id}')"
+                        class="bg-red-600 hover:bg-red-700 text-white py-3 px-6 rounded-lg font-bold mr-4 transition">
+                        <i class="fas fa-file-pdf mr-2"></i> Exportar PDF
+                    </button>
+                    <button onclick="exportarCSV('${aba-id}')"
+                        class="bg-green-600 hover:bg-green-700 text-white py-3 px-6 rounded-lg font-bold transition">
+                        <i class="fas fa-file-csv mr-2"></i> Exportar CSV
+                    </button>
+                </div>
+                
+            </section>
+
+            <section id="clientes" class="secao p-6">
+    <div class="flex justify-between items-center mb-8">
+        <h2 class="text-3xl font-bold text-gray-800">Gestão de Clientes e Créditos</h2>
+        <button onclick="abrirModalCliente()" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-indigo-700 transition">
+            <i class="fas fa-user-plus mr-2"></i> Novo Cliente
+        </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-indigo-500">
+            <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Total de Créditos Concedidos</p>
+            <p id="total-limite-clientes" class="text-3xl font-black text-indigo-700 mt-2">0,00 MT</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500">
+            <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Total de Dívidas Ativas</p>
+            <p id="total-dividas-clientes" class="text-3xl font-black text-red-700 mt-2">0,00 MT</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+        <table class="w-full text-left">
+            <thead class="bg-gray-50 border-b-2 border-gray-200">
+                <tr class="text-gray-600 text-xs uppercase font-black">
+                    <th class="p-4">Nome do Cliente</th>
+                    <th class="p-4 text-center">Limite de Crédito</th>
+                    <th class="p-4 text-center">Dívida Atual</th>
+                    <th class="p-4 text-center">Saldo Disponível</th>
+                    <th class="p-4 text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="lista-clientes-corpo" class="divide-y divide-gray-100">
+                </tbody>
+        </table>
+    </div>
+</section>
+
+<section id="auditoria" class="secao p-6">
+    <h2 class="text-3xl font-bold text-gray-800 mb-8">Trilha de Auditoria</h2>
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+        <table class="w-full text-left">
+            <thead class="bg-gray-50 border-b-2">
+                <tr class="text-gray-600 text-xs uppercase font-black">
+                    <th class="p-4">Data/Hora</th>
+                    <th class="p-4">Utilizador</th>
+                    <th class="p-4">Módulo</th>
+                    <th class="p-4">Ação Realizada</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-auditoria"></tbody>
+        </table>
+    </div>
+</section>
+
+            <!-- Stock -->
+           <section id="stock" class="secao p-6">
+    <div class="flex justify-between items-center mb-8">
+        <h2 class="text-3xl font-bold text-gray-800">Controlo de Inventário</h2>
+        <div class="flex gap-3">
+            <button onclick="exportarPDF('stock')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold transition flex items-center">
+                <i class="fas fa-file-pdf mr-2"></i> PDF
+            </button>
+            <button onclick="exportarCSV('stock')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-bold transition flex items-center">
+                <i class="fas fa-file-csv mr-2"></i> Excel
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500">
+            <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Ruptura de Stock</p>
+            <div class="flex items-center justify-between mt-2">
+                <p id="count-ruptura" class="text-4xl font-black text-red-700">0</p>
+                <i class="fas fa-exclamation-triangle text-red-200 fa-2x"></i>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-yellow-500">
+            <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Abaixo do Mínimo</p>
+            <div class="flex items-center justify-between mt-2">
+                <p id="count-abaixo-minimo" class="text-4xl font-black text-yellow-700">0</p>
+                <i class="fas fa-sort-amount-down text-yellow-200 fa-2x"></i>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500">
+            <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Stock Normal</p>
+            <div class="flex items-center justify-between mt-2">
+                <p id="count-normal" class="text-4xl font-black text-green-700">0</p>
+                <i class="fas fa-check-circle text-green-200 fa-2x"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow-md mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="relative w-full md:w-96">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                <i class="fas fa-search"></i>
+            </span>
+            <input type="text" id="pesquisa-stock" oninput="filtrarStock()" 
+                   placeholder="Pesquisar por nome ou código..." 
+                   class="w-full pl-10 pr-4 py-3 rounded-lg border-2 border-gray-100 focus:border-indigo-500 outline-none transition">
+        </div>
+        
+        <div class="flex gap-3 w-full md:w-auto">
+            <button onclick="abrirModalAjusteStock('ENTRADA')" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-bold shadow-lg transition flex items-center justify-center">
+                <i class="fas fa-plus-circle mr-2"></i> Ajuste Entrada
+            </button>
+            <button onclick="abrirModalAjusteStock('SAIDA')" class="flex-1 md:flex-none bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-bold shadow-lg transition flex items-center justify-center">
+                <i class="fas fa-minus-circle mr-2"></i> Ajuste Saída
+            </button>
+            <button onclick="abrirModalCategorias()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-bold transition flex items-center">
+            <i class="fas fa-tags mr-2"></i> Gerir Categorias
+            </button>
+             <button onclick="abrirModalNovoProduto()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-bold shadow-lg transition flex items-center justify-center">
+    <i class="fas fa-plus-circle mr-2"></i> Adicionar Produto
+</button>
+        </div>
+       
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 border-b-2 border-gray-200">
+                    <tr class="text-gray-600 text-xs uppercase font-black tracking-wider">
+                        <th class="p-4">Código</th>
+                        <th class="p-4">Produto</th>
+                        <th class="p-4 text-center">Stock Atual</th>
+                        <th class="p-4 text-center">Mínimo</th>
+                        <th class="p-4 text-center">Status</th>
+                        <th class="p-4 text-right">Preço Venda</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-stock" class="divide-y divide-gray-100">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<div id="modal-ajuste-stock" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+            <h3 id="titulo-ajuste" class="text-2xl font-black text-gray-800 tracking-tight">Ajuste de Stock em Massa</h3>
+            <button onclick="fecharModalAjuste()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times fa-lg"></i></button>
+        </div>
+        
+        <div class="space-y-4 mb-4">
+            <div>
+                <label class="block text-xs font-black text-gray-500 uppercase mb-2">Motivo Geral da Movimentação</label>
+                <input type="text" id="ajuste-motivo" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-indigo-500 outline-none" placeholder="Ex: Inventário Mensal, Quebra Geral, etc.">
+            </div>
+            
+            <div class="flex gap-2">
+                <select id="ajuste-seletor-produto" class="flex-1 p-3 bg-indigo-50 border-2 border-indigo-100 rounded-xl outline-none font-semibold"></select>
+                <button onclick="adicionarProdutoAoAjuste()" class="bg-indigo-600 text-white px-4 rounded-xl font-bold hover:bg-indigo-700">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto border-2 border-dashed border-gray-100 rounded-xl p-2" id="lista-itens-ajuste">
+            <p class="text-center text-gray-400 py-10">Adicione produtos para ajustar...</p>
+        </div>
+        
+        <div class="flex gap-3 mt-8">
+            <button onclick="fecharModalAjuste()" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold hover:bg-gray-200 transition">Cancelar</button>
+            <button id="btn-confirmar-ajuste" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-700 transition">Processar Ajuste Total</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-editar-produto" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <h3 class="text-2xl font-black text-gray-800 mb-6">Editar Produto</h3>
+        <div class="space-y-4">
+            <input type="hidden" id="edit-prod-id">
+            <div>
+                <label class="block text-xs font-black text-gray-500 uppercase mb-1">Nome do Produto</label>
+                <input type="text" id="edit-prod-nome" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-purple-500">
+            </div>
+            <div>
+                <label class="block text-xs font-black text-gray-500 uppercase mb-1">Categoria</label>
+                <select id="edit-prod-categoria" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none"></select>
+            </div>
+            <div>
+                <label class="block text-xs font-black text-gray-500 uppercase mb-1">Status do Produto</label>
+                <select id="edit-prod-status" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none">
+                    <option value="ativo">ATIVO (Visível no POS)</option>
+                    <option value="inativo">INATIVO (Oculto no POS)</option>
+                </select>
+            </div>
+        </div>
+        <div class="flex gap-3 mt-8">
+            <button onclick="fecharModalEditar()" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold">Cancelar</button>
+            <button onclick="salvarEdicaoProduto()" class="flex-1 py-3 bg-purple-600 text-white rounded-xl font-bold shadow-lg">Salvar Alterações</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-cliente" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <h3 class="text-2xl font-black text-gray-800 mb-6">Registar/Editar Cliente</h3>
+        <div class="space-y-4">
+            <input type="hidden" id="cliente-id">
+            <div>
+                <label class="block text-xs font-black text-gray-500 uppercase mb-1">Nome Completo</label>
+                <input type="text" id="cliente-nome" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-black text-gray-500 uppercase mb-1">Limite de Crédito (MT)</label>
+                <input type="number" id="cliente-limite" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-indigo-500 font-bold" value="0">
+                <p class="text-xs text-gray-400 mt-1 italic">Defina 0 para compras apenas a pronto pagamento.</p>
+            </div>
+        </div>
+        <div class="flex gap-3 mt-8">
+            <button onclick="fecharModalCliente()" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold">Cancelar</button>
+            <button onclick="salvarCliente()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg">Gravar Cliente</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-historico-cliente" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 flex flex-col max-h-[85vh]">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h3 id="hist-cliente-nome" class="text-2xl font-black text-gray-800">Histórico do Cliente</h3>
+                <p id="hist-cliente-resumo" class="text-sm text-gray-500 font-bold"></p>
+            </div>
+            <button onclick="fecharModalHistorico()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times fa-lg"></i></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pr-2">
+            <table class="w-full text-left">
+                <thead class="sticky top-0 bg-white border-b-2">
+                    <tr class="text-xs font-black text-gray-500 uppercase">
+                        <th class="py-3">Data</th>
+                        <th class="py-3">Operação</th>
+                        <th class="py-3 text-right">Valor</th>
+                    </tr>
+                </thead>
+                <tbody id="lista-historico-corpo" class="divide-y">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 pt-6 border-t flex gap-3">
+            <button onclick="fecharModalHistorico()" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold">Fechar</button>
+            <button id="btn-registrar-pagamento-hist" class="flex-1 py-3 bg-green-600 text-white rounded-xl font-bold shadow-lg hover:bg-green-700 transition">
+                <i class="fas fa-money-bill-wave mr-2"></i> Registar Pagamento
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-categorias" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-2xl font-black text-gray-800">Gerir Categorias</h3>
+            <button onclick="fecharModalCategorias()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times fa-lg"></i></button>
+        </div>
+        
+        <div class="flex gap-2 mb-6">
+            <input type="text" id="nova-categoria-nome" placeholder="Nome da nova categoria..." 
+                   class="flex-1 p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-purple-500">
+            <button onclick="adicionarCategoria()" class="bg-purple-600 text-white px-4 rounded-xl font-bold">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+
+        <div class="max-h-60 overflow-y-auto border-t pt-4" id="lista-categorias-gerente">
+            </div>
+        
+        <div class="mt-8">
+            <button onclick="fecharModalCategorias()" class="w-full py-3 bg-gray-100 text-gray-600 rounded-xl font-bold">Fechar</button>
+        </div>
+    </div>
+
+</div>
+
+           <section id="operadores" class="secao">
+    <div class="flex justify-between items-center mb-8">
+        <h2 class="text-3xl font-bold text-gray-800">Equipa e Permissões</h2>
+        <button onclick="abrirModalNovoOperador()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-6 rounded-xl font-bold shadow-lg transition flex items-center">
+            <i class="fas fa-user-plus mr-3"></i> Adicionar Operador
+        </button>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+        <table class="w-full text-left">
+            <thead class="bg-gray-50 border-b-2">
+                <tr class="text-gray-600 text-xs uppercase font-black">
+                    <th class="p-4">Operador</th>
+                    <th class="p-4">Utilizador</th>
+                    <th class="p-4 text-center">Abrir Caixa</th>
+                    <th class="p-4 text-center">Ver Stock</th>
+                    <th class="p-4 text-center">Cancelar Itens</th>
+                    <th class="p-4 text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-operadores" class="divide-y divide-gray-100">
+                </tbody>
+        </table>
+    </div>
+</section>
+
+            <!-- Autorizações Pendentes -->
+          <section id="autorizacoes" class="secao p-6">
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h2 class="text-3xl font-black text-gray-800">Centro de Autorizações</h2>
+            <p class="text-gray-500 font-medium">Pedidos de cancelamento e operações restritas em tempo real</p>
+        </div>
+        <button onclick="carregarAutorizacoes()" class="bg-indigo-600 text-white p-3 rounded-xl shadow-lg hover:bg-indigo-700 transition">
+            <i class="fas fa-sync-alt"></i>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="bg-gray-50 border-b-2 border-gray-100">
+                <tr class="text-gray-400 text-xs uppercase font-black tracking-widest">
+                    <th class="p-6">Operador / Hora</th>
+                    <th class="p-6">Operação</th>
+                    <th class="p-6">Detalhes</th>
+                    <th class="p-6 text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-autorizacoes" class="divide-y divide-gray-100">
+                </tbody>
+        </table>
+        <div id="vazio-autorizacoes" class="hidden p-20 text-center">
+            <i class="fas fa-shield-alt text-gray-200 fa-4x mb-4"></i>
+            <p class="text-gray-400 font-bold">Não há pedidos de autorização pendentes.</p>
+        </div>
+    </div>
+</section>
+
+
+         <section id="pos" class="secao p-4 lg:p-6">
+    <div id="bloqueio-abertura-gerente" class="flex flex-col items-center justify-center min-h-[500px] bg-white rounded-3xl shadow-xl border-2 border-dashed border-indigo-200">
+        <div class="bg-indigo-100 p-8 rounded-full text-indigo-600 mb-6 animate-bounce">
+            <i class="fas fa-cash-register fa-4x"></i>
+        </div>
+        <h3 class="text-3xl font-black text-gray-800 mb-2">Caixa do Gerente Fechado</h3>
+        <p class="text-gray-500 mb-8 text-center max-w-md">Para iniciar as vendas e garantir a segurança da auditoria, é necessário registar o valor inicial em caixa.</p>
+        <button onclick="confirmarAberturaGerente()" 
+                class="bg-indigo-600 text-white px-12 py-5 rounded-2xl font-black text-xl shadow-2xl hover:bg-indigo-700 transition-all transform hover:scale-105 active:scale-95">
+            <i class="fas fa-unlock-alt mr-3"></i> ABRIR CAIXA AGORA
+        </button>
+    </div>
+
+    <div id="pos-layout-gerente" class="hidden flex flex-col h-full">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-3xl font-bold text-gray-800">POS / Caixa - Modo Gerente</h2>
+                <p class="text-gray-500 text-sm font-medium" id="detalhes-sessao-gerente"></p>
+            </div>
+            <div id="status-caixa-gerente" class="px-4 py-2 rounded-lg font-black text-sm uppercase bg-green-100 text-green-700 flex items-center">
+                <span class="relative flex h-3 w-3 mr-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                </span>
+                Sessão Ativa
+            </div>
+        </div>
+
+        <div class="flex-grow flex flex-col lg:flex-row gap-6 overflow-hidden">
+            <main class="flex-grow flex flex-col overflow-hidden">
+                <div class="mb-4 relative">
+                    <input type="text" id="barcode-input-gerente" oninput="filtrarProdutosGerente()"
+                        autocomplete="off" placeholder="Pesquise por nome ou use o leitor de código de barras..."
+                        class="w-full p-5 text-xl rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 outline-none shadow-lg transition-all focus:ring-4 focus:ring-indigo-100">
+                    
+                    <div id="lista-sugestoes-gerente"
+                        class="absolute z-50 w-full bg-white shadow-2xl rounded-xl mt-2 max-h-80 overflow-y-auto hidden border border-gray-100">
+                    </div>
+                </div>
+
+                <div class="flex-grow bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100 min-h-[400px]">
+                    <div class="overflow-y-auto h-full max-h-[500px]">
+                        <table class="w-full text-left table-auto">
+                            <thead class="bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10">
+                                <tr class="text-gray-600 text-xs uppercase font-black tracking-wider">
+                                    <th class="p-4">Produto</th>
+                                    <th class="p-4 text-center">Preço (MT)</th>
+                                    <th class="p-4 text-center">Qtd</th>
+                                    <th class="p-4 text-center">Desc. %</th>
+                                    <th class="p-4 text-center">Total</th>
+                                    <th class="p-4 text-center">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cart-table-body-gerente" class="divide-y divide-gray-100">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="w-full lg:w-96 flex flex-col gap-6">
+                <div class="bg-indigo-600 p-8 rounded-3xl shadow-xl text-center text-white transform transition-all">
+                    <span class="block text-indigo-200 uppercase text-xs font-black mb-2 tracking-widest">Total da Venda</span>
+                    <span id="total-venda-gerente" class="text-6xl font-black">0,00 MT</span>
+                </div>
+
+                <div class="bg-white p-6 rounded-3xl shadow-lg border border-gray-100 space-y-4">
+                    <button onclick="abrirModalPagamentoGerente()"
+                        class="w-full bg-green-500 hover:bg-green-600 text-white py-6 rounded-2xl font-black text-xl shadow-lg shadow-green-100 transition-all transform active:scale-95">
+                        <i class="fas fa-check-circle mr-3"></i> FINALIZAR VENDA
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="suspenderVendaGerente()"
+                            class="bg-orange-50 hover:bg-orange-100 text-orange-600 py-4 rounded-xl font-bold transition-all flex flex-col items-center justify-center">
+                            <i class="fas fa-pause mb-1"></i> 
+                            <span class="text-xs uppercase">Suspender</span>
+                        </button>
+                        <button onclick="cancelarVendaGerente()"
+                            class="bg-red-50 hover:bg-red-100 text-red-600 py-4 rounded-xl font-bold transition-all flex flex-col items-center justify-center">
+                            <i class="fas fa-trash-alt mb-1"></i> 
+                            <span class="text-xs uppercase">Cancelar</span>
+                        </button>
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-100 space-y-3">
+                        <button onclick="abrirModalMovimentoCaixaGerente()"
+                            class="w-full border-2 border-indigo-100 hover:border-indigo-600 text-indigo-600 py-3 rounded-xl font-bold transition-all flex items-center justify-center">
+                            <i class="fas fa-exchange-alt mr-3"></i> Sangria / Reforço
+                        </button>
+                        
+                        <button onclick="encerrarCaixaGerente()"
+                            class="w-full bg-gray-800 hover:bg-black text-white py-4 rounded-xl font-black text-sm uppercase transition-all flex items-center justify-center">
+                            <i class="fas fa-power-off mr-3 text-red-500"></i> Fechar Meu Turno
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+            <section id="relatorios" class="secao">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Relatórios Avançados</h2>
+
+                <!-- Abas de Relatórios -->
+                <div class="flex border-b border-gray-200 mb-8">
+                    <button onclick="mostrarAbaRelatorio('vendas-periodo')"
+                        class="aba-relatorio active px-6 py-3 font-bold text-indigo-600 border-b-4 border-indigo-600">Vendas
+                        por Período</button>
+                    <button onclick="mostrarAbaRelatorio('mais-vendidos')"
+                        class="aba-relatorio px-6 py-3 font-bold text-gray-600 hover:text-indigo-600">Mais
+                        Vendidos</button>
+                    <button onclick="mostrarAbaRelatorio('maior-lucro')"
+                        class="aba-relatorio px-6 py-3 font-bold text-gray-600 hover:text-indigo-600">Maior
+                        Lucro</button>
+                    <button onclick="mostrarAbaRelatorio('caixa-operador')"
+                        class="aba-relatorio px-6 py-3 font-bold text-gray-600 hover:text-indigo-600">Caixa por
+                        Operador</button>
+                </div>
+
+                <!-- Aba: Vendas por Período -->
+                <div id="aba-vendas-periodo" class="aba-conteudo active">
+                    <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Período</label>
+                                <select id="periodo-relatorio" onchange="gerarRelatorioVendasPeriodo()" class="...">
+                                <option value="hoje">Hoje</option>
+                                <option value="semana">Esta Semana</option>
+                                <option value="mes">Este Mês</option>
+                            </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-bold mb-4">Vendas Diárias</h3>
+                            <canvas id="grafico-vendas-diarias"></canvas>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-xl font-bold mb-4">Vendas por Método</h3>
+                            <canvas id="grafico-vendas-metodo"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold mb-4">Resumo</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Total de Vendas</p>
+                                <p id="rel-total-vendas" class="text-4xl font-black text-indigo-700">0,00 MT</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Número de Vendas</p>
+                                <p id="rel-num-vendas" class="text-4xl font-black text-indigo-700">0</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Ticket Médio</p>
+                                <p id="rel-ticket-medio" class="text-4xl font-black text-indigo-700">0,00 MT</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Aba: Mais Vendidos -->
+                <div id="aba-mais-vendidos" class="aba-conteudo hidden">
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold mb-6">Top 10 Produtos Mais Vendidos (Este Mês)</h3>
+                        <canvas id="grafico-mais-vendidos"></canvas>
+                    </div>
+                </div>
+
+                <!-- Aba: Maior Lucro -->
+                <div id="aba-maior-lucro" class="aba-conteudo hidden">
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold mb-6">Top 10 Produtos com Maior Lucro (Este Mês)</h3>
+                        <canvas id="grafico-maior-lucro"></canvas>
+                    </div>
+                </div>
+
+                <!-- Aba: Mais Vendidos -->
+                <div id="aba-mais-vendidos" class="aba-conteudo hidden">
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <div class="p-6 border-b bg-gray-50">
+                            <h3 class="text-xl font-bold">Top 10 Produtos Mais Vendidos (Este Mês)</h3>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr class="text-gray-600 text-sm uppercase">
+                                    <th class="p-4 text-left">Rank</th>
+                                    <th class="p-4 text-left">Produto</th>
+                                    <th class="p-4 text-center">Quantidade</th>
+                                    <th class="p-4 text-right">Valor Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-mais-vendidos">
+                                <tr>
+                                    <td colspan="4" class="p-8 text-center text-gray-500">Carregando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="aba-ruptura" class="aba-conteudo hidden">
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="p-6 bg-red-50 border-b border-red-100 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-red-800">Produtos em Ruptura ou Stock Crítico</h3>
+            <span class="bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold" id="badge-ruptura">0</span>
+        </div>
+        <table class="w-full text-left">
+            <thead class="bg-gray-50">
+                <tr class="text-gray-600 text-xs uppercase">
+                    <th class="p-4">Produto</th>
+                    <th class="p-4 text-center">Stock Atual</th>
+                    <th class="p-4 text-center">Mínimo</th>
+                    <th class="p-4 text-right">Necessidade</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-relatorio-ruptura"></tbody>
+        </table>
+    </div>
+</div>
+
+                <!-- Aba: Maior Lucro -->
+                <div id="aba-maior-lucro" class="aba-conteudo hidden">
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <div class="p-6 border-b bg-gray-50">
+                            <h3 class="text-xl font-bold">Top 10 Produtos com Maior Lucro (Este Mês)</h3>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr class="text-gray-600 text-sm uppercase">
+                                    <th class="p-4 text-left">Rank</th>
+                                    <th class="p-4 text-left">Produto</th>
+                                    <th class="p-4 text-center">Qtd Vendida</th>
+                                    <th class="p-4 text-right">Lucro Total</th>
+                                    <th class="p-4 text-right">Margem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-maior-lucro">
+                                <tr>
+                                    <td colspan="5" class="p-8 text-center text-gray-500">Carregando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Aba: Caixa por Operador -->
+                <div id="aba-caixa-operador" class="aba-conteudo hidden">
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <div class="p-6 border-b bg-gray-50">
+                            <h3 class="text-xl font-bold">Relatório de Caixa por Operador (Este Mês)</h3>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr class="text-gray-600 text-sm uppercase">
+                                    <th class="p-4 text-left">Operador</th>
+                                    <th class="p-4 text-center">Nº Vendas</th>
+                                    <th class="p-4 text-right">Total Vendido</th>
+                                    <th class="p-4 text-right">Dinheiro</th>
+                                    <th class="p-4 text-right">Digital</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-caixa-operador">
+                                <tr>
+                                    <td colspan="5" class="p-8 text-center text-gray-500">Carregando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-8 text-right">
+                        <button onclick="exportarPDF('${aba-id}')"
+                            class="bg-red-600 hover:bg-red-700 text-white py-3 px-6 rounded-lg font-bold mr-4 transition">
+                            <i class="fas fa-file-pdf mr-2"></i> Exportar PDF
+                        </button>
+                        <button onclick="exportarCSV('${aba-id}')"
+                            class="bg-green-600 hover:bg-green-700 text-white py-3 px-6 rounded-lg font-bold transition">
+                            <i class="fas fa-file-csv mr-2"></i> Exportar CSV
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+
+             <section id="compras" class="secao p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Registo de Compras (Entrada de Stock)</h2>
+                    <button onclick="abrirModalCompra()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold">
+                        <i class="fas fa-file-invoice mr-2"></i> Registar Nova Fatura
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-xl shadow overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50 text-gray-600 text-xs font-bold uppercase">
+                            <tr>
+                                <th class="p-4 border-b">Data</th>
+                                <th class="p-4 border-b">Fatura #</th>
+                                <th class="p-4 border-b">Fornecedor</th>
+                                <th class="p-4 border-b">Total</th>
+                                <th class="p-4 border-b">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-compras-corpo">
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="vendas" class="secao">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Consulta de Vendas</h2>
+
+                <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Data Início</label>
+                            <input type="date" id="filtro-data-inicio"
+                                class="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Data Fim</label>
+                            <input type="date" id="filtro-data-fim"
+                                class="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Operador</label>
+                            <select id="filtro-operador"
+                                class="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-indigo-500 outline-none">
+                                <option value="">Todos</option>
+                                <!-- Preenchido por JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Método de Pagamento</label>
+                            <select id="filtro-metodo"
+                                class="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-indigo-500 outline-none">
+                                <option value="">Todos</option>
+                                <option value="DINHEIRO">Dinheiro</option>
+                                <option value="MPESA">M-Pesa</option>
+                                <option value="EMOLA">E-mola</option>
+                                <option value="MKESH">mKesh</option>
+                                <option value="BANCARIA">Bancária</option>
+                                <option value="TRANSFERENCIA">Transferência</option>
+                                <option value="CREDITO">Crédito/Fiado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-6 text-right">
+                        <button onclick="aplicarFiltrosVendas()"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-8 rounded-lg font-bold transition">
+                            Aplicar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden mb-6">
+                    <div class="p-6 border-b bg-gray-50">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xl font-bold text-gray-800">Resultados da Consulta</h3>
+                            <div class="text-right">
+                                <p class="text-sm text-gray-600">Total de vendas: <span id="total-vendas-count"
+                                        class="font-bold">0</span></p>
+                                <p class="text-2xl font-black text-indigo-700" id="total-vendas-valor">0,00 MT</p>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50 border-b">
+                            <tr class="text-gray-600 text-sm uppercase">
+                                <th class="p-4">Data/Hora</th>
+                                <th class="p-4">Operador</th>
+                                <th class="p-4">Método</th>
+                                <th class="p-4 text-right">Valor</th>
+                                <th class="p-4 text-center">Itens</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-vendas-consulta">
+                            <tr>
+                                <td colspan="5" class="p-8 text-center text-gray-500">Nenhuma venda encontrada. Ajuste
+                                    os filtros.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+        </main>
+    </div>
+
+    <div id="modal-operador" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <h3 class="text-2xl font-black text-gray-800 mb-6">Configurar Operador</h3>
+        <div class="space-y-4">
+            <input type="hidden" id="op-id">
+            <input type="text" id="op-nome" placeholder="Nome Completo" class="w-full p-3 bg-gray-50 border rounded-xl outline-none">
+            <div class="grid grid-cols-2 gap-3">
+                <input type="text" id="op-user" placeholder="Username" class="p-3 bg-gray-50 border rounded-xl outline-none">
+                <input type="password" id="op-senha" placeholder="Senha" class="p-3 bg-gray-50 border rounded-xl outline-none">
+            </div>
+            
+            <div class="bg-indigo-50 p-4 rounded-xl space-y-3">
+                <p class="text-xs font-black text-indigo-600 uppercase">Permissões de Acesso</p>
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" id="perm-caixa" class="w-5 h-5 accent-indigo-600">
+                    <span class="text-sm font-bold text-gray-700">Pode Abrir Caixa</span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" id="perm-stock" class="w-5 h-5 accent-indigo-600">
+                    <span class="text-sm font-bold text-gray-700">Pode Ver Stock</span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" id="perm-cancelar" class="w-5 h-5 accent-indigo-600">
+                    <span class="text-sm font-bold text-gray-700">Pode Cancelar Vendas</span>
+                </label>
+            </div>
+        </div>
+        <div class="flex gap-3 mt-8">
+            <button onclick="fecharModalOperador()" class="flex-1 py-3 bg-gray-100 font-bold rounded-xl">Cancelar</button>
+            <button onclick="salvarOperador()" class="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl shadow-lg">Salvar</button>
+        </div>
+    </div>
+</div>
+  <div id="modal-compra" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl flex flex-col max-h-[90vh]">
+        <div class="p-6 border-b flex justify-between items-center bg-gray-50 rounded-t-2xl">
+            <h3 class="text-2xl font-black text-gray-800 uppercase tracking-tight">Registar Entrada de Fatura</h3>
+            <button onclick="fecharModalCompra()" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times fa-lg"></i></button>
+        </div>
+        
+        <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-4 bg-white">
+            <div class="flex flex-col">
+                <label class="text-xs font-bold text-gray-500 uppercase mb-1">Número da Fatura</label>
+                <input type="text" id="compra-fatura" placeholder="Ex: FT-2024-001" class="p-3 border-2 rounded-xl outline-none focus:border-indigo-500 transition">
+            </div>
+            <div class="flex flex-col">
+                <label class="text-xs font-bold text-gray-500 uppercase mb-1">Fornecedor</label>
+                <select id="compra-fornecedor" class="p-3 border-2 rounded-xl outline-none focus:border-indigo-500 transition"></select>
+            </div>
+            <div class="flex flex-col">
+                <label class="text-xs font-bold text-gray-500 uppercase mb-1">Pesquisar Produto</label>
+                <div class="flex gap-2">
+                    <select id="compra-seletor-produto" class="flex-1 p-3 bg-indigo-50 border-2 border-indigo-100 rounded-xl outline-none font-bold text-indigo-700"></select>
+                    <button onclick="adicionarItemCompra()" class="bg-indigo-600 text-white px-5 rounded-xl hover:bg-indigo-700 shadow-md">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 pt-0">
+            <div class="overflow-hidden border border-gray-200 rounded-xl">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-100 text-[10px] font-black uppercase text-gray-600">
+                        <tr>
+                            <th class="p-4">Produto</th>
+                            <th class="p-4 text-center w-32">Qtd Entrada</th>
+                            <th class="p-4 text-center w-40">Preço Custo (MT)</th>
+                            <th class="p-4 text-center w-40">Preço Venda Sugerido</th>
+                            <th class="p-4 text-right w-20">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itens-compra-corpo" class="divide-y divide-gray-100">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="p-6 border-t bg-gray-50 flex flex-col md:flex-row justify-end gap-4 rounded-b-2xl">
+            <button onclick="fecharModalCompra()" class="px-8 py-3 text-gray-500 font-bold hover:bg-gray-200 rounded-xl transition">Cancelar</button>
+            <button onclick="finalizarRegistoCompra()" class="px-10 py-3 bg-green-600 text-white rounded-xl font-black shadow-lg hover:bg-green-700 transition transform active:scale-95">
+                <i class="fas fa-save mr-2"></i> GRAVAR E SOLICITAR PREÇOS
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-pagamento-gerente" class="fixed inset-0 bg-black/80 z-[60] hidden flex items-center justify-center backdrop-blur-md">
+    <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
+        
+        <div class="p-8 bg-indigo-600 text-white md:w-1/3 flex flex-col justify-between">
+            <div>
+                <h3 class="text-xl font-bold opacity-80 uppercase tracking-widest">Total a Pagar</h3>
+                <p id="pag-total-gerente" class="text-5xl font-black mt-2">0,00 MT</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="bg-indigo-500/30 p-4 rounded-xl">
+                    <span class="block text-xs uppercase font-bold opacity-70">Troco</span>
+                    <span id="pag-troco-gerente" class="text-3xl font-bold">0,00 MT</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-8 md:w-2/3 bg-white">
+            <h3 class="text-2xl font-black text-gray-800 mb-6">Método de Pagamento</h3>
+            
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+                <button onclick="selecionarMetodoGerente('Dinheiro')" class="metodo-btn-gerente p-4 border-2 rounded-2xl flex flex-col items-center hover:border-indigo-600 transition" data-metodo="Dinheiro">
+                    <i class="fas fa-money-bill-wave text-2xl mb-2 text-green-600"></i>
+                    <span class="font-bold">Dinheiro</span>
+                </button>
+                <button onclick="selecionarMetodoGerente('M-Pesa')" class="metodo-btn-gerente p-4 border-2 rounded-2xl flex flex-col items-center hover:border-indigo-600 transition" data-metodo="M-Pesa">
+                    <i class="fas fa-mobile-alt text-2xl mb-2 text-red-600"></i>
+                    <span class="font-bold">M-Pesa</span>
+                </button>
+                <button onclick="selecionarMetodoGerente('E-Mola')" class="metodo-btn-gerente p-4 border-2 rounded-2xl flex flex-col items-center hover:border-indigo-600 transition" data-metodo="E-Mola">
+                    <i class="fas fa-wallet text-2xl mb-2 text-orange-500"></i>
+                    <span class="font-bold">E-Mola</span>
+                </button>
+                <button onclick="selecionarMetodoGerente('Cartão')" class="metodo-btn-gerente p-4 border-2 rounded-2xl flex flex-col items-center hover:border-indigo-600 transition" data-metodo="Cartão">
+                    <i class="fas fa-credit-card text-2xl mb-2 text-blue-600"></i>
+                    <span class="font-bold">Cartão</span>
+                </button>
+                <button onclick="selecionarMetodoGerente('Crédito')" class="metodo-btn-gerente p-4 border-2 rounded-2xl flex flex-col items-center hover:border-indigo-600 transition" data-metodo="Crédito">
+                    <i class="fas fa-user-clock text-2xl mb-2 text-purple-600"></i>
+                    <span class="font-bold">Fiado/Crédito</span>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Valor Entregue pelo Cliente</label>
+                    <input type="number" id="pag-valor-recebido-gerente" oninput="calcularTrocoGerente()" 
+                           class="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl text-2xl font-bold outline-none focus:border-indigo-600" placeholder="0.00">
+                </div>
+                
+                <div id="seletor-cliente-credito" class="hidden">
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Selecionar Cliente para Dívida</label>
+                    <select id="pag-cliente-id-gerente" class="w-full p-4 bg-purple-50 border-2 border-purple-100 rounded-2xl outline-none"></select>
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-8">
+                <button onclick="fecharModalPagamentoGerente()" class="flex-1 py-4 bg-gray-100 text-gray-600 rounded-2xl font-bold">Cancelar</button>
+                <button onclick="finalizarVendaGerenteEfetiva()" class="flex-2 py-4 bg-green-600 text-white rounded-2xl font-bold text-xl shadow-lg">CONFIRMAR VENDA</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-produto" class="fixed inset-0 bg-black/70 z-[100] hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[95vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-6">
+            <h3 id="modal-produto-titulo" class="text-2xl font-black text-gray-800 uppercase tracking-tighter">Novo Produto</h3>
+            <button onclick="fecharModalProduto()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times fa-lg"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+                <input type="hidden" id="prod-id">
+                <div>
+                    <label class="block text-xs font-black text-gray-500 uppercase mb-1">Nome do Produto</label>
+                    <input type="text" id="prod-nome" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-indigo-500" placeholder="Ex: Arroz 5kg">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 uppercase mb-1">Código de Barras / Ref</label>
+                    <input type="text" id="prod-codigo" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-indigo-500" placeholder="123456789">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 uppercase mb-1">Categoria</label>
+                    <select id="prod-categoria" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-indigo-500">
+                        </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-black text-gray-500 uppercase mb-1">Marca</label>
+                        <input type="text" id="prod-marca" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none" placeholder="Ex: Top">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-500 uppercase mb-1">Unidade</label>
+                        <select id="prod-unidade" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none">
+                            <option value="un">Unidade</option>
+                            <option value="kg">Quilo (Kg)</option>
+                            <option value="lt">Litro (Lt)</option>
+                            <option value="cx">Caixa</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                        <label class="block text-xs font-black text-blue-600 uppercase mb-1">Preço Custo (MT)</label>
+                        <input type="number" id="prod-preco-custo" step="0.01" class="w-full bg-transparent text-xl font-bold outline-none" placeholder="0.00">
+                    </div>
+                    <div class="bg-green-50 p-3 rounded-xl border border-green-100">
+                        <label class="block text-xs font-black text-green-600 uppercase mb-1">Preço Venda (MT)</label>
+                        <input type="number" id="prod-preco-venda" step="0.01" class="w-full bg-transparent text-xl font-bold outline-none" placeholder="0.00">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-black text-gray-500 uppercase mb-1">Stock Atual</label>
+                        <input type="number" id="prod-stock" class="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-indigo-500" value="0">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-red-500 uppercase mb-1">Stock Mínimo</label>
+                        <input type="number" id="prod-stock-minimo" class="w-full p-3 bg-red-50 border-2 border-red-100 rounded-xl outline-none focus:border-red-500 text-red-700 font-bold" value="5">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-orange-600 uppercase mb-1"><i class="fas fa-calendar-times mr-1"></i> Data de Validade</label>
+                    <input type="date" id="prod-validade" class="w-full p-3 bg-orange-50 border-2 border-orange-100 rounded-xl outline-none focus:border-orange-500 font-bold">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex gap-4 mt-8 pt-6 border-t">
+            <button onclick="fecharModalProduto()" class="flex-1 py-4 bg-gray-100 text-gray-600 rounded-2xl font-black hover:bg-gray-200 transition">CANCELAR</button>
+            <button onclick="confirmarSalvarProduto()" class="flex-2 py-4 bg-indigo-600 text-white rounded-2xl font-black text-lg shadow-xl hover:bg-indigo-700 transition">GUARDAR PRODUTO</button>
+        </div>
+    </div>
+</div>
+
+    <script src="/JS/app.js"></script> 
+    <script>
+    // 1. Verificação de Acesso
+    usuarioGerente = JSON.parse(localStorage.getItem('usuario_ativo_gerente'));
+    
+    if (!usuarioGerente || (usuarioGerente.perfil !== "Gerente" && usuarioGerente.perfil !== "Administrador")) {
+        alert("Acesso negado.");
+        window.location.href = "index.html";
+    } else {
+        document.getElementById('gerente-nome').innerText = usuarioGerente.nome;
+    }
+
+    function sairComoGerente() {
+        localStorage.removeItem('usuario_ativo_gerente');
+        window.location.href = "index.html";
+    }
+
+    // 2. Função Principal de Navegação (Abas Laterais)
+    function mostrarSecao(hash) {
+        // Esconde todas as seções
+        document.querySelectorAll('.secao').forEach(s => s.classList.remove('active'));
+        
+        const secao = document.getElementById(hash);
+        if (secao) secao.classList.add('active');
+
+        // Destaca link na sidebar
+        document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+        const linkAtivo = document.querySelector(`a[href="#${hash}"]`);
+        if (linkAtivo) linkAtivo.classList.add('active');
+
+        // CARREGA DADOS ESPECÍFICOS AO ENTRAR NA ABA
+        switch (hash) {
+            case 'dashboard':
+                if (typeof carregarDashboard === 'function') carregarDashboard();
+                break;
+            case 'stock':
+                if (typeof carregarStock === 'function') carregarStock();
+                break;
+            case 'operadores':
+                if (typeof carregarOperadores === 'function') carregarOperadores();
+                break;
+            case 'compras':
+                if (typeof carregarCompras === 'function') carregarCompras();
+                break;
+            case 'vendas':
+                if (typeof carregarConsultaVendas === 'function') carregarConsultaVendas();
+                break;
+            case 'clientes':
+                if (typeof carregarClientes === 'function') carregarClientes();
+                break;
+            case 'autorizacoes':
+                if (typeof carregarAutorizacoes === 'function') carregarAutorizacoes();
+                break;
+            case 'relatorios':
+                // Ao abrir relatórios, carrega a primeira aba interna por padrão
+                mostrarAbaRelatorio('vendas-periodo');
+                break;
+            case 'auditoria':
+                if (typeof carregarAuditoria === 'function') carregarAuditoria();
+                break;
+            case 'pos':
+                if (typeof atualizarCarrinhoGerente === 'function') atualizarCarrinhoGerente();
+                break;
+        }
+    }
+
+    // 3. Função de Navegação Interna de Relatórios
+    function mostrarAbaRelatorio(aba) {
+        // Esconde todos os conteúdos de relatório
+        document.querySelectorAll('.aba-conteudo').forEach(a => a.classList.add('hidden'));
+        
+        // Remove destaque de todos os botões de aba de relatório
+        document.querySelectorAll('.aba-relatorio').forEach(b => {
+            b.classList.remove('active', 'border-indigo-600', 'text-indigo-600');
+            b.classList.add('text-gray-500', 'border-transparent');
+        });
+
+        // Mostra o conteúdo selecionado
+        const divAba = document.getElementById(`aba-${aba}`);
+        if (divAba) divAba.classList.remove('hidden');
+        
+        // Destaca o botão clicado
+        const botaoAtivo = document.querySelector(`button[onclick*="'${aba}'"]`);
+        if (botaoAtivo) {
+            botaoAtivo.classList.add('active', 'border-indigo-600', 'text-indigo-600');
+            botaoAtivo.classList.remove('text-gray-500', 'border-transparent');
+        }
+        
+        // Dispara o carregamento dos dados específicos
+        if (aba === 'vendas-periodo' && typeof gerarRelatorioVendasPeriodo === 'function') gerarRelatorioVendasPeriodo();
+        if (aba === 'mais-vendidos' && typeof gerarRelatorioMaisVendidos === 'function') gerarRelatorioMaisVendidos();
+        if (aba === 'ruptura' && typeof gerarRelatorioRuptura === 'function') gerarRelatorioRuptura();
+    }
+
+    // 4. Eventos de Inicialização
+    window.addEventListener('hashchange', () => {
+        let hash = window.location.hash.substring(1);
+        if (!hash) hash = 'dashboard';
+        mostrarSecao(hash);
+        if (hash === 'relatorios') {
+    mostrarAbaRelatorio('vendas-periodo');
+    // Agora gerarRelatorioVendasPeriodo() não dará mais erro!
+    // Dentro da sua função mostrarSecao(hash)
+if (hash === 'pos') {
+    verificarEstadoCaixaGerente(); // Garante que pede abertura se estiver fechado
+    atualizarInterfaceCarrinhoGerente(); // Mantém o carrinho se ele mudou de aba
+}
+}
+    });
+
+    // Carregar ao abrir a página
+    document.addEventListener('DOMContentLoaded', () => {
+        let hashInicial = window.location.hash.substring(1) || 'dashboard';
+        mostrarSecao(hashInicial);
+    });
+    setInterval(() => {
+    const pedidos = JSON.parse(localStorage.getItem('pedidos_autorizacao') || '[]');
+    const pendentes = pedidos.filter(p => p.status === 'pendente').length;
+    
+    const badge = document.getElementById('badge-autorizacoes');
+    if (badge) {
+        if (pendentes > 0) {
+            badge.innerText = pendentes;
+            badge.classList.remove('hidden');
+            // Efeito visual para chamar atenção
+            badge.classList.add('animate-bounce');
+        } else {
+            badge.classList.add('hidden');
+        }
+    }
+}, 3000);
+</script>
+</body>
+
+</html>
